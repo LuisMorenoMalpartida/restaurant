@@ -1,31 +1,57 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:flutter/foundation.dart';
 import '../../domain/repositories/restaurant_repository.dart';
 
+// Importar sqflite_common_ffi para web
+late Database _db;
+late bool _initialized = false;
+
 class RestaurantRepositoryImpl implements RestaurantRepository {
-  static Database? _db;
+  static Database? _dbInstance;
 
   Future<Database> get database async {
-    if (_db != null) return _db!;
+    if (_dbInstance != null) return _dbInstance!;
 
-    _db = await openDatabase(
-      join(await getDatabasesPath(), 'restaurants.db'),
-      version: 1,
-      onCreate: (db, version) {
-        return db.execute('''
-          CREATE TABLE restaurants (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT,
-            note TEXT,
-            photoPath TEXT,
-            lat REAL,
-            lng REAL
-          );
-        ''');
-      },
-    );
+    if (kIsWeb) {
+      // Para web, usar SQLite en memoria o almacenamiento local
+      _dbInstance = await openDatabase(
+        'restaurants.db',
+        version: 1,
+        onCreate: (db, version) {
+          return db.execute('''
+            CREATE TABLE restaurants (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              name TEXT,
+              note TEXT,
+              photoPath TEXT,
+              lat REAL,
+              lng REAL
+            );
+          ''');
+        },
+      );
+    } else {
+      // Para plataformas nativas
+      _dbInstance = await openDatabase(
+        join(await getDatabasesPath(), 'restaurants.db'),
+        version: 1,
+        onCreate: (db, version) {
+          return db.execute('''
+            CREATE TABLE restaurants (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              name TEXT,
+              note TEXT,
+              photoPath TEXT,
+              lat REAL,
+              lng REAL
+            );
+          ''');
+        },
+      );
+    }
 
-    return _db!;
+    return _dbInstance!;
   }
 
   @override
