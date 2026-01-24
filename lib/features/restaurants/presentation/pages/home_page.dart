@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'restaurant_list_page.dart';
-import 'nearby_restaurants_page.dart';
-import 'add_restaurant_page.dart';
+import 'package:resto_tracker/features/restaurants/presentation/pages/add_restaurant_page.dart';
+import 'package:resto_tracker/features/restaurants/presentation/pages/nearby_page.dart';
+import 'package:resto_tracker/features/restaurants/presentation/pages/restaurant_list_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -12,49 +12,47 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _index = 0;
+  final GlobalKey<RestaurantListPageState> _listPageKey = GlobalKey();
 
-  final List<Widget> _pages = const [
-    RestaurantListPage(),
-    NearbyRestaurantsPage(),
-  ];
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      RestaurantListPage(key: _listPageKey),
+      const NearbyPage(),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Resto Tracker"),
-        centerTitle: true,
-      ),
-
       body: _pages[_index],
-
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AddRestaurantPage()),
-          );
-        },
-        child: const Icon(Icons.add),
-      ),
-
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
-        onTap: (value) {
-          setState(() {
-            _index = value;
-          });
-        },
+        onTap: (i) => setState(() => _index = i),
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(Icons.restaurant),
-            label: "Restaurantes",
+            icon: Icon(Icons.list),
+            label: "Guardados",
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.location_on),
             label: "Cerca de mí",
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AddRestaurantPage()),
+          );
+          // Recargar la lista cuando regresa
+          _listPageKey.currentState?.refreshList();
+        },
+        child: const Icon(Icons.add),
       ),
     );
   }

@@ -1,19 +1,26 @@
 import 'dart:io';
-import 'package:image_picker/image_picker.dart';
+import 'package:camera/camera.dart';
+import 'package:path_provider/path_provider.dart';
 
 class CameraService {
-  final ImagePicker _picker = ImagePicker();
+  CameraController? _controller;
 
-  /// Toma una foto con la cámara y retorna el archivo.
   Future<File?> takePhoto() async {
-    final XFile? photo = await _picker.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 80,
-      maxWidth: 1280,
-    );
+    final cameras = await availableCameras();
+    final camera = cameras.first;
 
-    if (photo == null) return null;
+    _controller = CameraController(camera, ResolutionPreset.medium);
+    await _controller!.initialize();
 
-    return File(photo.path);
+    final picture = await _controller!.takePicture();
+
+    final directory = await getApplicationDocumentsDirectory();
+    final file = File('${directory.path}/${DateTime.now().millisecondsSinceEpoch}.jpg');
+
+    return File(picture.path).copy(file.path);
+  }
+
+  void dispose() {
+    _controller?.dispose();
   }
 }
