@@ -3,9 +3,7 @@ import 'package:path/path.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/restaurant_repository.dart';
 
-// Importar sqflite_common_ffi para web
-late Database _db;
-late bool _initialized = false;
+// Implementación de repositorio usando SQLite vía sqflite
 
 class RestaurantRepositoryImpl implements RestaurantRepository {
   static Database? _dbInstance;
@@ -64,23 +62,20 @@ class RestaurantRepositoryImpl implements RestaurantRepository {
   }) async {
     final db = await database;
 
-    await db.insert(
-      'restaurants',
-      {
-        'name': name,
-        'note': note,
-        'photoPath': photoPath,
-        'lat': lat,
-        'lng': lng,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('restaurants', {
+      'name': name,
+      'note': note,
+      'photoPath': photoPath,
+      'lat': lat,
+      'lng': lng,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   @override
-  Future<List<dynamic>> getAllRestaurants() async {
+  Future<List<Map<String, dynamic>>> getAllRestaurants() async {
     final db = await database;
-    return await db.query('restaurants');
+    final result = await db.query('restaurants');
+    return result.map((row) => Map<String, dynamic>.from(row)).toList();
   }
 
   @override
